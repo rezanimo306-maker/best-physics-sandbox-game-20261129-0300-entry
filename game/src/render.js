@@ -1,6 +1,6 @@
 // render.js — canvas rendering for GRAVITY FORGE: gradient sky, parallax
 // hills, soft shadows, material-styled bodies, joints, particles, shake.
-import { MATERIALS, VIEW_W, VIEW_H, GROUND_Y } from './world.js';
+import { MATERIALS, VIEW_W, VIEW_H, GROUND_Y, TARGET_ZONE, TOWER_TARGET_PX, TOWER_LINE_Y } from './world.js';
 
 export class Particles {
   constructor() { this.list = []; }
@@ -196,12 +196,77 @@ export function drawJoint(ctx, joint) {
   }
 }
 
+// Challenge overlays: tower height lines, catapult target zone, banner.
+export function drawTowerLines(ctx, state) {
+  // Star thresholds as faint lines, the 400px goal as a bold dashed line.
+  for (const px of [200, 300]) {
+    const y = GROUND_Y - px;
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 7]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VIEW_W, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`★ ${px}px`, 10, y - 3);
+  }
+  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2.5;
+  ctx.setLineDash([12, 7]);
+  ctx.beginPath(); ctx.moveTo(0, TOWER_LINE_Y); ctx.lineTo(VIEW_W, TOWER_LINE_Y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffd75e';
+  ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText(`★ TARGET ${TOWER_TARGET_PX}px`, 10, TOWER_LINE_Y - 4);
+  // Best-height marker.
+  if (state && state.towerBestPx > 0) {
+    const y = GROUND_Y - state.towerBestPx;
+    ctx.strokeStyle = 'rgba(80,255,140,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VIEW_W, y); ctx.stroke();
+    ctx.fillStyle = '#50ff8c';
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(`BEST ${state.towerBestPx}px`, VIEW_W - 10, y - 4);
+  }
+}
+
+export function drawTargetZone(ctx, hit) {
+  const z = TARGET_ZONE;
+  const x0 = z.x - z.w / 2, y0 = z.y - z.h / 2;
+  ctx.fillStyle = hit ? 'rgba(80,255,140,0.35)' : 'rgba(255,93,93,0.28)';
+  ctx.fillRect(x0, y0, z.w, z.h);
+  ctx.strokeStyle = hit ? '#50ff8c' : '#ff5d5d'; ctx.lineWidth = 3;
+  ctx.strokeRect(x0, y0, z.w, z.h);
+  // Bullseye rings at the zone centre.
+  for (const r of [26, 17, 8]) {
+    ctx.strokeStyle = hit ? '#50ff8c' : '#ff5d5d'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(z.x, z.y, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = hit ? '#50ff8c' : '#ff5d5d';
+  ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(hit ? 'TARGET HIT!' : 'TARGET', z.x, y0 - 6);
+}
+
+export function drawBanner(ctx, state) {
+  const w = 560, h = 96, x = (VIEW_W - w) / 2, y = 64;
+  ctx.fillStyle = 'rgba(16,20,31,0.88)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill();
+  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffd75e';
+  ctx.font = 'bold 38px sans-serif';
+  ctx.fillText(state.bannerText, VIEW_W / 2, y + 34);
+  ctx.fillStyle = '#e8ecf4';
+  ctx.font = 'bold 19px sans-serif';
+  ctx.fillText(state.bannerSub, VIEW_W / 2, y + 70);
+}
+
 export function renderScene(ctx, world, view) {
   ctx.save();
   if (view.shake > 0.2) {
     ctx.translate((Math.random() - 0.5) * view.shake, (Math.random() - 0.5) * view.shake);
   }
   drawBackground(ctx, world.time);
+  const ch = view.challenge;
+  if (ch && ch.mode === 'tower') drawTowerLines(ctx, ch);
+  if (ch && ch.mode === 'target') drawTargetZone(ctx, ch.targetHit);
   for (const b of world.bodies) if (!b.isStatic) drawShadow(ctx, b);
   for (const b of world.bodies) drawBody(ctx, b);
   for (const j of world.joints) drawJoint(ctx, j);
@@ -241,5 +306,6 @@ export function renderScene(ctx, world, view) {
     ctx.beginPath(); ctx.arc(view.mouse.x, view.mouse.y, 4, 0, Math.PI * 2); ctx.fill();
   }
   view.particles.draw(ctx);
+  if (ch && ch.bannerText && world.time < ch.bannerUntil) drawBanner(ctx, ch);
   ctx.restore();
 }

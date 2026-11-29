@@ -29,6 +29,25 @@ dominoes and a car so there is something to knock over immediately.
 - **Gravity slider** from -2× (things fall up) to 2×, plus a **Wind** slider,
   **Pause**, **Slow-mo** and **Clear**.
 
+## Challenges
+
+On top of the free sandbox there are three scored challenges (toolbar
+**🏆 Challenges** panel). Your total **Score** and **Stars** are always in
+the HUD, and a **CHALLENGE COMPLETE** banner pops when you finish one:
+
+- **🗼 Tower Height** — stack anything as high as you can. Dashed lines mark
+  the star heights: ★ at 200px, 300px and the 400px target line. The HUD
+  shows your best height (`Tower 320/400px`); score = best height in px.
+- **💣 Demolition** — a fresh tower (and a bomb) drops in; blow it apart.
+  Score = % of the tower's parts toppled or flung far (`Demolition 68%`),
+  stars at 50% / 75% / 90%.
+- **🎯 Catapult Target** — a catapult drops in on the left and a target zone
+  lights up on the right. Launch the rock (drag the arm back and let go) and
+  land it in the zone for **+100** and 3 stars.
+
+Stars add up across all three challenges (9 total). Challenge mode is
+optional — ignore it and the sandbox works exactly as before.
+
 ## Controls
 
 | Input | Action |
@@ -51,6 +70,8 @@ dominoes and a car so there is something to knock over immediately.
   timestep. Stable with ~200 bodies at 60 fps.
 - `game/src/world.js` — materials (wood, metal, rubber, stone, balloon, bomb),
   spawn helpers, the five build presets and the staged screenshot scenes.
+- `game/src/challenges.js` — Challenge mode scoring: `scoreTowerHeight`,
+  `scoreDemolition`, `checkTargetHit`, `awardStars` and the HUD/banner state.
 - `game/src/render.js` — gradient sky, parallax hills, soft shadows, particles,
   screen shake, material-styled drawing.
 - `game/src/input.js` — tools, mouse spring, toolbar.

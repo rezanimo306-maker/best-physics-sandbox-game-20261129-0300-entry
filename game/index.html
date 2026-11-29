@@ -87,14 +87,25 @@
         <button class="tool wide" data-preset="dominoes">🁢 Dominoes</button>
       </div>
     </div>
+    <div class="group">
+      <h2>🏆 Challenges</h2>
+      <div class="row">
+        <button class="tool wide challenge-btn" data-challenge="tower">🗼 Tower Height — stack to 400px</button>
+        <button class="tool wide challenge-btn" data-challenge="demolition">💣 Demolition — blow the tower apart</button>
+        <button class="tool wide challenge-btn" data-challenge="target">🎯 Catapult Target — hit the zone</button>
+      </div>
+    </div>
   </aside>
   <div id="stage">
     <div id="hud">
+      <span class="stat">Score <b id="scoreVal">0</b></span>
+      <span class="stat">Stars <b id="starsVal">★ 0/9</b></span>
+      <span class="stat" id="challengeLabel">Sandbox</span>
       <span class="stat">Objects <b id="objCount">0</b></span>
       <span class="stat">Joints <b id="jointCount">0</b></span>
       <span class="stat"><b id="fps">60</b> fps</span>
       <span class="stat" id="modeLabel">▶ running</span>
-      <span class="hint">Drag to throw · Space = pause · 1–6 spawn · B bomb · Del erase hovered</span>
+      <span class="hint">Drag to throw · Space = pause · 1–6 spawn · B bomb</span>
     </div>
     <div id="canvasWrap"><canvas id="game" width="1280" height="720"></canvas></div>
   </div>

@@ -6,6 +6,13 @@ import { Body, Joint, V } from './physics.js';
 export const VIEW_W = 1280, VIEW_H = 720;
 export const GROUND_Y = 648;
 
+// Challenge geometry (see challenges.js): the Tower Height target line sits
+// TOWER_TARGET_PX above the ground; the Catapult Target zone is a ground
+// patch on the right side of the world.
+export const TOWER_TARGET_PX = 400;
+export const TOWER_LINE_Y = GROUND_Y - TOWER_TARGET_PX;
+export const TARGET_ZONE = { x: 1010, y: GROUND_Y - 34, w: 180, h: 68 };
+
 // Seeded RNG so staged scenes are reproducible.
 export function makeRng(seed) {
   let s = (seed >>> 0) || 1;
@@ -186,6 +193,7 @@ export function buildShotScene(world, shot, seed) {
     spawnBomb(world, 770, GROUND_Y - 22, 20);
     return {
       duration: 1.7,
+      challenge: 'tower',
       actions: [{
         t: 0.55, run: () => { // tip the first domino
           const d = world.bodies.find((b) => Math.abs(b.pos.x - 150) < 12 && b.shape.kind === 'box');
@@ -203,6 +211,7 @@ export function buildShotScene(world, shot, seed) {
     spawnBalloon(world, 1080, 260, 26);
     return {
       duration: 1.75,
+      challenge: 'demolition',
       actions: [{ t: 1.0, run: () => explode(world, bomb) }],
     };
   }
@@ -229,7 +238,7 @@ export function buildShotScene(world, shot, seed) {
     spawnCircle(world, 240, GROUND_Y - 20, 20, 'rubber');
     spawnWheel(world, 300, GROUND_Y - 24, 24);
     spawnBalloon(world, 1020, 220, 26);
-    return { duration: 0.35, actions: [] };
+    return { duration: 0.35, challenge: 'tower', actions: [] };
   }
   if (shot === 'result') {
     const bridge = buildBridge(world, rng);
@@ -241,7 +250,9 @@ export function buildShotScene(world, shot, seed) {
     spawnBalloon(world, 180, 260, 26);
     spawnBalloon(world, 1120, 230, 24);
     spawnCircle(world, 1050, 320, 18, 'rubber');
-    return { duration: 2.45, actions: [], motors: car.wheels };
+    // A catapult rock resting inside the target zone: challenge complete.
+    spawnCircle(world, TARGET_ZONE.x, GROUND_Y - 18, 18, 'stone');
+    return { duration: 2.45, challenge: 'target', actions: [], motors: car.wheels };
   }
   // Default free-play starter scene.
   buildTower(world, 950, rng);

@@ -9,15 +9,21 @@ import {
 import { renderScene, Particles } from './render.js';
 import { Synth } from './audio.js';
 import { setupInput, applyMouseSpring } from './input.js';
+import {
+  createChallengeState, startTowerChallenge, startDemolitionChallenge,
+  startCatapultChallenge, updateChallenges, resetChallenges,
+} from './challenges.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 const world = new World(VIEW_W, VIEW_H);
 const synth = new Synth();
+const challenge = createChallengeState();
 const view = {
   mouse: { x: 0, y: 0 }, hover: null, drag: null, spawning: false,
   lastSpawn: null, pendingAnchor: null, shake: 0, particles: new Particles(),
+  challenge,
 };
 
 const app = {
@@ -43,8 +49,42 @@ const app = {
     world.bodies = []; world.joints = [];
     addGround(world);
     view.drag = null; view.pendingAnchor = null;
+    resetChallenges(challenge);
+    refreshChallengeButtons();
+    updateChallengeHud();
   },
 };
+
+// Start one of the three challenges. Demolition drops a fresh tower to
+// destroy (and snapshots it); Catapult Target drops a catapult to launch
+// from. Tower Height just arms the height lines — the player builds.
+function startChallenge(mode) {
+  if (mode === 'tower') {
+    startTowerChallenge(challenge);
+  } else if (mode === 'demolition') {
+    const rng = makeRng((Math.random() * 1e9) | 0);
+    buildTower(world, 640, rng);
+    spawnBomb(world, 596, 626, 22);
+    startDemolitionChallenge(challenge, world);
+  } else if (mode === 'target') {
+    buildCatapult(world, 320);
+    startCatapultChallenge(challenge);
+  }
+  refreshChallengeButtons();
+  updateChallengeHud();
+}
+
+function refreshChallengeButtons() {
+  document.querySelectorAll('button.challenge-btn').forEach((b) =>
+    b.classList.toggle('active', b.dataset.challenge === challenge.mode));
+}
+
+function updateChallengeHud() {
+  const label = updateChallenges(challenge, world);
+  document.getElementById('scoreVal').textContent = challenge.score;
+  document.getElementById('starsVal').textContent = `★ ${challenge.stars}/9`;
+  document.getElementById('challengeLabel').textContent = label;
+}
 
 function updateModeLabel() {
   const el = document.getElementById('modeLabel');
@@ -91,6 +131,8 @@ windSlider.addEventListener('input', () => {
   world.wind = 260 * parseFloat(windSlider.value);
   document.getElementById('windOut').textContent = parseFloat(windSlider.value).toFixed(1);
 });
+document.querySelectorAll('button.challenge-btn').forEach((btn) =>
+  btn.addEventListener('click', () => { startChallenge(btn.dataset.challenge); synth.pop(); }));
 document.getElementById('pauseBtn').addEventListener('click', () => app.togglePause());
 document.getElementById('slowBtn').addEventListener('click', () => app.toggleSlow());
 document.getElementById('clearBtn').addEventListener('click', () => app.clearWorld());
@@ -115,15 +157,23 @@ const FIXED_DT = 1 / 120;
 
 if (shot) {
   const scene = buildShotScene(world, shot, seed);
+  // Arm the staged challenge before stepping so demolition can snapshot
+  // the untouched tower and the HUD/banner are live in the capture.
+  if (scene.challenge === 'tower') startTowerChallenge(challenge);
+  else if (scene.challenge === 'demolition') startDemolitionChallenge(challenge, world);
+  else if (scene.challenge === 'target') startCatapultChallenge(challenge);
+  refreshChallengeButtons();
   const totalSteps = Math.round(scene.duration / FIXED_DT);
   for (let s = 0; s < totalSteps; s++) {
     const t = s * FIXED_DT;
     for (const a of scene.actions || []) if (!a.done && t >= a.t) { a.run(); a.done = true; }
     driveMotors();
     world.step(FIXED_DT);
+    updateChallenges(challenge, world);
   }
   view.particles.update(0.05);
   app.paused = true; // freeze the exact capture frame
+  updateChallengeHud();
   renderScene(ctx, world, view);
   window.__ready = true;
 } else {
@@ -154,6 +204,7 @@ function frame(now) {
     view.particles.update(dt);
   }
   view.shake *= 0.88;
+  updateChallengeHud();
   renderScene(ctx, world, view);
   document.getElementById('objCount').textContent = world.bodies.length;
   document.getElementById('jointCount').textContent = world.joints.length;
