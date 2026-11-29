@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GRAVITY FORGE — Physics Sandbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #10141f; font-family: "Segoe UI", system-ui, sans-serif; color: #e8ecf4; overflow: hidden; }
+  #app { display: flex; height: 100vh; }
+  #toolbar {
+    width: 196px; flex: 0 0 196px; background: linear-gradient(180deg, #1b2133, #141a29);
+    border-right: 2px solid #2c3550; padding: 10px 10px 8px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #toolbar h1 { font-size: 17px; letter-spacing: 1px; color: #ffd75e; text-shadow: 0 2px 0 #7a4d00; }
+  #toolbar h1 small { display: block; font-size: 10px; color: #9fb0d0; letter-spacing: 2px; text-shadow: none; }
+  .group { background: #202842; border: 1px solid #33406b; border-radius: 8px; padding: 7px; }
+  .group h2 { font-size: 10px; letter-spacing: 1.5px; color: #8fa3cc; margin-bottom: 5px; text-transform: uppercase; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  button.tool {
+    flex: 1 1 46%; background: #2a3457; color: #e8ecf4; border: 1px solid #42528a;
+    border-radius: 6px; padding: 6px 2px; font-size: 11.5px; cursor: pointer; font-weight: 600;
+  }
+  button.tool:hover { background: #36457a; }
+  button.tool.active { background: #ffb02e; color: #241a00; border-color: #ffd75e; }
+  button.wide { flex: 1 1 100%; }
+  .slider { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #c6d2ee; margin: 3px 0; }
+  .slider label { flex: 0 0 52px; }
+  .slider input { flex: 1; accent-color: #ffb02e; }
+  .slider output { flex: 0 0 30px; text-align: right; color: #ffd75e; font-weight: 700; }
+  #stage { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #hud {
+    height: 34px; flex: 0 0 34px; background: #171d2f; border-bottom: 2px solid #2c3550;
+    display: flex; align-items: center; gap: 16px; padding: 0 12px; font-size: 12.5px;
+  }
+  #hud .stat b { color: #ffd75e; }
+  #hud .hint { color: #93a5cc; margin-left: auto; font-size: 12px; }
+  #canvasWrap { flex: 1; position: relative; background: #0b0f1a; }
+  canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="toolbar">
+    <h1>GRAVITY FORGE<small>PHYSICS SANDBOX</small></h1>
+    <div class="group">
+      <h2>Tools</h2>
+      <div class="row">
+        <button class="tool active" data-tool="drag">🖐 Drag</button>
+        <button class="tool" data-tool="erase">🧽 Erase</button>
+        <button class="tool" data-tool="pin">📌 Pin</button>
+        <button class="tool" data-tool="spring">🌀 Spring</button>
+        <button class="tool" data-tool="freeze">❄ Freeze</button>
+        <button class="tool" data-tool="bombclick">💥 Detonate</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Spawn parts</h2>
+      <div class="row">
+        <button class="tool" data-tool="box">📦 Box</button>
+        <button class="tool" data-tool="circle">⚪ Circle</button>
+        <button class="tool" data-tool="plank">🪵 Plank</button>
+        <button class="tool" data-tool="wheel">🛞 Wheel</button>
+        <button class="tool" data-tool="balloon">🎈 Balloon</button>
+        <button class="tool" data-tool="bomb">🧨 Bomb</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>World</h2>
+      <div class="slider"><label>Gravity</label><input id="gravity" type="range" min="-2" max="2" step="0.05" value="1"><output id="gravityOut">1.0</output></div>
+      <div class="slider"><label>Wind</label><input id="wind" type="range" min="-1" max="1" step="0.05" value="0"><output id="windOut">0.0</output></div>
+      <div class="row">
+        <button class="tool" id="pauseBtn">⏸ Pause</button>
+        <button class="tool" id="slowBtn">🐌 Slow-mo</button>
+        <button class="tool wide" id="clearBtn">🗑 Clear all</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Build presets</h2>
+      <div class="row">
+        <button class="tool" data-preset="tower">🗼 Tower</button>
+        <button class="tool" data-preset="bridge">🌉 Bridge</button>
+        <button class="tool" data-preset="catapult">🏹 Catapult</button>
+        <button class="tool" data-preset="car">🚗 Car</button>
+        <button class="tool wide" data-preset="dominoes">🁢 Dominoes</button>
+      </div>
+    </div>
+  </aside>
+  <div id="stage">
+    <div id="hud">
+      <span class="stat">Objects <b id="objCount">0</b></span>
+      <span class="stat">Joints <b id="jointCount">0</b></span>
+      <span class="stat"><b id="fps">60</b> fps</span>
+      <span class="stat" id="modeLabel">▶ running</span>
+      <span class="hint">Drag to throw · Space = pause · 1–6 spawn · B bomb · Del erase hovered</span>
+    </div>
+    <div id="canvasWrap"><canvas id="game" width="1280" height="720"></canvas></div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
